@@ -162,3 +162,38 @@ test("admin product management: create, edit stock, appears in store", async ({ 
   await g.goto(`/p/${p.slug}`);
   await expect(g.getByText("E2E product " + sku).first()).toBeVisible();
 });
+
+test("service request: customer submits, admin assigns technician, technician starts job", async ({ browser }) => {
+  const g = await ctx(browser);
+  const phone = "0933" + String(Date.now()).slice(-6);
+  await g.goto("/services");
+  await g.selectOption("select[name=serviceTypeId]", { index: 1 });
+  await g.fill("input[name=name]", "E2E Service");
+  await g.fill("input[name=phone]", phone);
+  await g.fill("input[name=governorate]", "Deir Ezzor");
+  await g.fill("input[name=address]", "Al-Joura");
+  await g.fill("textarea[name=description]", "Inverter shows error E05");
+  await g.setInputFiles("input[name=photos]", { name: "fault.png", mimeType: "image/png", buffer: await receiptPng() });
+  await g.getByRole("button", { name: "Submit request" }).click();
+  await g.waitForURL(/\/services\/request\/SRV-/);
+  const number = g.url().match(/request\/(SRV-[\d-]+)/)![1];
+  const sr = await db.serviceRequest.findUniqueOrThrow({ where: { number } });
+  expect(JSON.parse(sr.photos).length).toBe(1);
+
+  const tech = await db.user.findUniqueOrThrow({ where: { username: "tech1" } });
+  const a = await ctx(browser);
+  await login(a, ADMIN, "/admin");
+  await a.goto(`/admin/services/${sr.id}`);
+  await a.selectOption("select[name=status]", "scheduled");
+  await a.selectOption("select[name=technicianId]", tech.id);
+  await a.fill("input[name=cost]", "25");
+  await a.getByRole("button", { name: "Save" }).click();
+  await expect.poll(async () => (await db.serviceRequest.findUnique({ where: { number } }))?.technicianId).toBe(tech.id);
+
+  const tp = await ctx(browser);
+  await login(tp, { u: "tech1", p: REP.p }, "/rep");
+  await tp.goto("/rep/jobs");
+  const card = tp.locator("section", { hasText: number });
+  await card.getByRole("button", { name: "→ In progress" }).click();
+  await expect.poll(async () => (await db.serviceRequest.findUnique({ where: { number } }))?.status).toBe("in_progress");
+});
