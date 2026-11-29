@@ -387,6 +387,20 @@ export const dict = {
   "f.contactOrder": ["للطلب والاستفسار", "Contact & orders", "Kontakt & Bestellung"],
   "f.install": ["ثبّت التطبيق", "Install app", "App installieren"],
   "f.installIos": ["على آيفون: اضغط زر المشاركة ثم \"إضافة إلى الشاشة الرئيسية\"", "On iPhone: tap Share, then \"Add to Home Screen\"", "Auf dem iPhone: Teilen → \"Zum Home-Bildschirm\""],
+  "c.uploading": ["جاري الرفع...", "Uploading…", "Wird hochgeladen…"],
+  "c.camera": ["الكاميرا", "Camera", "Kamera"],
+  "c.gallery": ["المعرض", "Gallery", "Galerie"],
+  "o.invoicePending": ["ستتوفر الفاتورة بعد تأكيد الدفع", "The invoice will be available after payment confirmation", "Die Rechnung ist nach Zahlungsbestätigung verfügbar"],
+  "o.waMsg": ["مرحباً، قمت بطلب رقم {number} من الموقع بمبلغ {total}.", "Hello, I placed order {number} on the website, total {total}.", "Hallo, ich habe Bestellung {number} über die Website aufgegeben, Summe {total}."],
+  "o.assignedRep": ["المندوب", "Delivery rep", "Fahrer"],
+  "ev.created": ["تم إنشاء الطلب", "Order created", "Bestellung erstellt"],
+  "ev.receipt": ["رفع إيصال الدفع", "Payment receipt uploaded", "Zahlungsbeleg hochgeladen"],
+  "ev.status": ["تغيير الحالة", "Status changed", "Status geändert"],
+  "ev.payment": ["مراجعة الدفع", "Payment reviewed", "Zahlung geprüft"],
+  "ev.assigned": ["تعيين مندوب", "Rep assigned", "Fahrer zugewiesen"],
+  "ev.note": ["ملاحظة", "Note", "Notiz"],
+  "ev.cash": ["تحصيل نقدي", "Cash collected", "Bargeld kassiert"],
+  "ev.proof": ["إثبات تسليم", "Delivery proof", "Liefernachweis"],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export type TKey = keyof typeof dict;
