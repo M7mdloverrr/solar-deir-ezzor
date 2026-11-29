@@ -21,11 +21,15 @@ export function formatMoney(usd: number, currency: Currency, rate: number, local
     const v = Math.round(usd * rate);
     return new Intl.NumberFormat(loc, { maximumFractionDigits: 0 }).format(v) + (locale === "ar" ? " ل.س" : " SYP");
   }
-  return new Intl.NumberFormat(loc, { style: "currency", currency: "USD", minimumFractionDigits: Number.isInteger(round2(usd)) ? 0 : 2, maximumFractionDigits: 2 }).format(usd);
+  const frac = { minimumFractionDigits: Number.isInteger(round2(usd)) ? 0 : 2, maximumFractionDigits: 2 };
+  // "US$" splits visually in RTL text; Arabic uses a plain trailing "$".
+  if (locale === "ar") return new Intl.NumberFormat(loc, frac).format(usd) + " $";
+  return new Intl.NumberFormat(loc, { style: "currency", currency: "USD", ...frac }).format(usd);
 }
 
 export function formatAmount(amount: number, currency: Currency, locale = "ar") {
   const loc = locale === "ar" ? "ar-SY-u-nu-latn" : locale === "de" ? "de-DE" : "en-US";
   if (currency === "SYP") return new Intl.NumberFormat(loc, { maximumFractionDigits: 0 }).format(amount) + (locale === "ar" ? " ل.س" : " SYP");
+  if (locale === "ar") return new Intl.NumberFormat(loc, { maximumFractionDigits: 2 }).format(amount) + " $";
   return new Intl.NumberFormat(loc, { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(amount);
 }
