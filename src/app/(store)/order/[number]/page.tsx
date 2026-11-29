@@ -37,6 +37,7 @@ export default async function OrderPage(props: PageProps<"/order/[number]">) {
         <div className="card border-ok/40 bg-ok/5 p-4">
           <p className="text-lg font-black text-ok">✅ {t("o.thanks")}</p>
           <p className="mt-1 text-sm">{t("o.saveLink")}</p>
+          <p className="mt-1 text-sm">{t("o.trackCode")}: <b dir="ltr" className="font-mono">{o.accessToken.slice(0, 8)}</b></p>
           <div className="mt-2 flex flex-wrap gap-2"><ShareButton url={selfUrl} title={`${t("o.number")} ${o.number}`} /></div>
         </div>
       )}

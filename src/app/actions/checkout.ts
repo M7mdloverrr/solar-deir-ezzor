@@ -18,7 +18,8 @@ export async function checkoutAction(input: CheckoutInput & { password?: string 
       const phone = normalizePhone(input.phone);
       const taken = await db.user.findUnique({ where: { phone } });
       const customer = await db.customer.findUnique({ where: { phone } });
-      if (!taken && customer && !customer.userId) {
+      // Only link a brand-new customer record (this is its first order); never attach an existing customer history by phone alone.
+      if (!taken && customer && !customer.userId && (await db.order.count({ where: { customerId: customer.id } })) === 1) {
         const u = await db.user.create({ data: { name: input.name.trim(), phone, passwordHash: await hashPassword(input.password), role: "customer", locale } });
         await db.customer.update({ where: { id: customer.id }, data: { userId: u.id } });
         await createSession(u.id, u.role);

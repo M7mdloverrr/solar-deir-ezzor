@@ -21,7 +21,7 @@ export function formatMoney(usd: number, currency: Currency, rate: number, local
     const v = Math.round(usd * rate);
     return new Intl.NumberFormat(loc, { maximumFractionDigits: 0 }).format(v) + (locale === "ar" ? " ل.س" : " SYP");
   }
-  return new Intl.NumberFormat(loc, { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(usd);
+  return new Intl.NumberFormat(loc, { style: "currency", currency: "USD", minimumFractionDigits: Number.isInteger(round2(usd)) ? 0 : 2, maximumFractionDigits: 2 }).format(usd);
 }
 
 export function formatAmount(amount: number, currency: Currency, locale = "ar") {
