@@ -39,3 +39,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# app data (database + uploaded files) – never commit
+/prisma/*.db
+/prisma/*.db-journal
+/storage/
+/backups/
+!.env.example
+/android/app/build/
+/android/.gradle/
+/test-results/

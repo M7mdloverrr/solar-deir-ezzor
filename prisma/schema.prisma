@@ -1,0 +1,500 @@
+// SOLAR DEIR EZZOR – central database (storefront + admin + rep).
+// Default provider is SQLite for zero-cost self-hosting. To use PostgreSQL,
+// change provider to "postgresql" and set DATABASE_URL accordingly.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Users & customers ----------
+
+model User {
+  id                 String    @id @default(cuid())
+  name               String
+  username           String?   @unique
+  phone              String?   @unique
+  passwordHash       String
+  role               String    @default("customer") // admin | staff | rep | customer
+  permissions        String    @default("[]") // JSON array of permission keys (staff/rep)
+  active             Boolean   @default(true)
+  mustChangePassword Boolean   @default(false)
+  locale             String?
+  theme              String?
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  customer        Customer?
+  assignedOrders  Order[]          @relation("AssignedRep")
+  approvedOrders  Order[]          @relation("PaymentApprover")
+  orderEvents     OrderEvent[]
+  reviewedReceipts PaymentReceipt[]
+  cashCollections CashCollection[] @relation("CollectingRep")
+  handoversGiven  CashHandover[]   @relation("HandoverRep")
+  handoversTaken  CashHandover[]   @relation("HandoverReceiver")
+  auditLogs       AuditLog[]
+  notifications   Notification[]
+  serviceJobs     ServiceRequest[] @relation("Technician")
+  attachments     OrderAttachment[]
+}
+
+model Customer {
+  id          String   @id @default(cuid())
+  name        String
+  phone       String   @unique // normalized digits only
+  governorate String?
+  city        String?
+  district    String?
+  address     String?
+  notes       String?
+  userId      String?  @unique
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orders   Order[]
+  quotes   Quote[]
+  services ServiceRequest[]
+}
+
+// ---------- Catalog ----------
+
+model Category {
+  id        String     @id @default(cuid())
+  slug      String     @unique
+  nameAr    String
+  nameEn    String
+  nameDe    String
+  icon      String? // emoji or short icon key
+  image     String?
+  parentId  String?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Category[] @relation("CategoryTree")
+  sortOrder Int        @default(0)
+  active    Boolean    @default(true)
+  products  Product[]
+  createdAt DateTime   @default(now())
+}
+
+model Brand {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  name      String
+  logo      String?
+  sortOrder Int       @default(0)
+  active    Boolean   @default(true)
+  products  Product[]
+}
+
+model Product {
+  id                String    @id @default(cuid())
+  slug              String    @unique
+  sku               String    @unique
+  model             String?
+  nameAr            String
+  nameEn            String
+  nameDe            String
+  descAr            String    @default("")
+  descEn            String    @default("")
+  descDe            String    @default("")
+  categoryId        String?
+  category          Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  brandId           String?
+  brand             Brand?    @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  purchasePrice     Float     @default(0) // USD, never shown to customers
+  price             Float // USD sale price
+  discountPrice     Float? // USD, when set and lower than price
+  discountEndsAt    DateTime?
+  stock             Int       @default(0)
+  lowStockThreshold Int       @default(3)
+  warrantyAr        String?
+  warrantyEn        String?
+  warrantyDe        String?
+  availability      String    @default("in_stock") // in_stock | preorder | out_of_stock | coming_soon
+  specs             String    @default("[]") // JSON [{key, value, unit}]
+  datasheet         String? // private-free public file path (PDF)
+  featured          Boolean   @default(false)
+  soldCount         Int       @default(0)
+  active            Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  images     ProductImage[]
+  orderItems OrderItem[]
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  path      String
+  sortOrder Int     @default(0)
+}
+
+// ---------- Orders & payments ----------
+
+model Order {
+  id                  String    @id @default(cuid())
+  number              String    @unique
+  accessToken         String // lets guests view their own order without login
+  idempotencyKey      String    @unique
+  source              String    @default("web") // web | admin | quote
+  customerId          String
+  customer            Customer  @relation(fields: [customerId], references: [id])
+  name                String
+  phone               String
+  governorate         String?
+  city                String?
+  district            String?
+  address             String?
+  deliveryNotes       String?
+  deliveryMethod      String // home_delivery | pickup | shipping
+  shippingZoneId      String?
+  paymentMethod       String // sham_cash | cod
+  paymentAccountId    String?
+  paymentAccount      PaymentAccount? @relation(fields: [paymentAccountId], references: [id], onDelete: SetNull)
+  status              String    @default("new")
+  paymentStatus       String    @default("awaiting_payment")
+  subtotal            Float
+  shippingFee         Float     @default(0)
+  discount            Float     @default(0)
+  total               Float // USD
+  exchangeRate        Float // SYP per USD frozen at order time
+  totalSyp            Float
+  paymentApprovedAt   DateTime?
+  paymentApprovedById String?
+  paymentApprovedBy   User?     @relation("PaymentApprover", fields: [paymentApprovedById], references: [id], onDelete: SetNull)
+  assignedRepId       String?
+  assignedRep         User?     @relation("AssignedRep", fields: [assignedRepId], references: [id], onDelete: SetNull)
+  adminNotes          String?
+  locale              String    @default("ar")
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  items       OrderItem[]
+  events      OrderEvent[]
+  receipts    PaymentReceipt[]
+  invoice     Invoice?
+  collections CashCollection[]
+  attachments OrderAttachment[]
+  returns     ReturnRequest[]
+  quote       Quote?
+}
+
+model OrderItem {
+  id            String   @id @default(cuid())
+  orderId       String
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId     String?
+  product       Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  sku           String
+  nameAr        String
+  nameEn        String
+  nameDe        String
+  unitPrice     Float // frozen sale price (USD)
+  purchasePrice Float    @default(0) // frozen cost (USD)
+  quantity      Int
+  lineTotal     Float
+  preorder      Boolean  @default(false)
+}
+
+model OrderEvent {
+  id         String   @id @default(cuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type       String // status | payment | assign | note | receipt | collection | created
+  fromStatus String?
+  toStatus   String?
+  note       String?
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+}
+
+model OrderAttachment {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind      String   @default("delivery_proof")
+  path      String // private storage path
+  note      String?
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+}
+
+model PaymentAccount {
+  id             String   @id @default(cuid())
+  provider       String   @default("sham_cash")
+  holderName     String
+  accountNumber  String
+  qrImage        String?
+  currency       String   @default("USD") // USD | SYP
+  instructionsAr String   @default("")
+  instructionsEn String   @default("")
+  instructionsDe String   @default("")
+  active         Boolean  @default(true)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  orders         Order[]
+  receipts       PaymentReceipt[]
+}
+
+model PaymentReceipt {
+  id             String          @id @default(cuid())
+  orderId        String
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  accountId      String?
+  account        PaymentAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  path           String // private storage path
+  sha256         String          @unique // prevents re-using the same receipt image
+  transferNumber String?
+  status         String          @default("pending") // pending | approved | rejected | reupload_requested
+  reviewNote     String?
+  reviewedById   String?
+  reviewedBy     User?           @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt     DateTime?
+  createdAt      DateTime        @default(now())
+
+  @@unique([accountId, transferNumber])
+}
+
+model Invoice {
+  id       String   @id @default(cuid())
+  number   String   @unique
+  orderId  String   @unique
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  issuedAt DateTime @default(now())
+}
+
+model Quote {
+  id             String    @id @default(cuid())
+  number         String    @unique
+  customerId     String?
+  customer       Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  name           String
+  phone          String
+  items          String // JSON [{productId, sku, nameAr, nameEn, nameDe, unitPrice, quantity}]
+  shippingFee    Float     @default(0)
+  discount       Float     @default(0)
+  total          Float
+  exchangeRate   Float
+  notes          String?
+  validUntil     DateTime?
+  status         String    @default("draft") // draft | sent | accepted | converted | expired
+  convertedOrderId String? @unique
+  convertedOrder Order?    @relation(fields: [convertedOrderId], references: [id], onDelete: SetNull)
+  createdById    String?
+  createdAt      DateTime  @default(now())
+}
+
+model ShippingZone {
+  id                String  @id @default(cuid())
+  governorateAr     String
+  governorateEn     String
+  governorateDe     String
+  homeDeliveryPrice Float? // USD; null = home delivery not available
+  shippingPrice     Float? // USD; null = shipping not available
+  etaAr             String?
+  etaEn             String?
+  etaDe             String?
+  active            Boolean @default(true)
+  sortOrder         Int     @default(0)
+}
+
+model ExchangeRate {
+  id        String   @id @default(cuid())
+  sypPerUsd Float
+  note      String?
+  createdById String?
+  createdAt DateTime @default(now())
+}
+
+// ---------- Rep cash custody ----------
+
+model CashCollection {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  repId     String
+  rep       User     @relation("CollectingRep", fields: [repId], references: [id])
+  amount    Float
+  currency  String   @default("USD")
+  note      String?
+  createdAt DateTime @default(now())
+}
+
+model CashHandover {
+  id           String   @id @default(cuid())
+  repId        String
+  rep          User     @relation("HandoverRep", fields: [repId], references: [id])
+  receivedById String?
+  receivedBy   User?    @relation("HandoverReceiver", fields: [receivedById], references: [id], onDelete: SetNull)
+  amount       Float
+  currency     String   @default("USD")
+  note         String?
+  createdAt    DateTime @default(now())
+}
+
+// ---------- Finance / returns ----------
+
+model Expense {
+  id        String   @id @default(cuid())
+  category  String
+  amount    Float
+  currency  String   @default("USD")
+  note      String?
+  date      DateTime @default(now())
+  createdById String?
+  createdAt DateTime @default(now())
+}
+
+model ReturnRequest {
+  id           String   @id @default(cuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reason       String
+  status       String   @default("requested") // requested | approved | rejected | refunded
+  refundAmount Float    @default(0)
+  restocked    Boolean  @default(false)
+  note         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// ---------- Services ----------
+
+model ServiceType {
+  id        String  @id @default(cuid())
+  key       String  @unique
+  nameAr    String
+  nameEn    String
+  nameDe    String
+  descAr    String  @default("")
+  descEn    String  @default("")
+  descDe    String  @default("")
+  icon      String?
+  sortOrder Int     @default(0)
+  active    Boolean @default(true)
+  requests  ServiceRequest[]
+}
+
+model ServiceRequest {
+  id            String      @id @default(cuid())
+  number        String      @unique
+  accessToken   String
+  customerId    String?
+  customer      Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  serviceTypeId String
+  serviceType   ServiceType @relation(fields: [serviceTypeId], references: [id])
+  name          String
+  phone         String
+  governorate   String?
+  address       String
+  description   String
+  photos        String      @default("[]") // JSON array of private paths
+  preferredDate DateTime?
+  status        String      @default("new") // new | reviewing | scheduled | in_progress | completed | cancelled
+  technicianId  String?
+  technician    User?       @relation("Technician", fields: [technicianId], references: [id], onDelete: SetNull)
+  appointmentAt DateTime?
+  cost          Float?
+  adminNotes    String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+// ---------- Content & settings ----------
+
+model Banner {
+  id         String  @id @default(cuid())
+  image      String
+  titleAr    String  @default("")
+  titleEn    String  @default("")
+  titleDe    String  @default("")
+  subtitleAr String  @default("")
+  subtitleEn String  @default("")
+  subtitleDe String  @default("")
+  link       String?
+  sortOrder  Int     @default(0)
+  active     Boolean @default(true)
+}
+
+model HomeSection {
+  id        String  @id @default(cuid())
+  key       String  @unique
+  sortOrder Int     @default(0)
+  enabled   Boolean @default(true)
+}
+
+model Faq {
+  id        String  @id @default(cuid())
+  qAr       String
+  qEn       String
+  qDe       String
+  aAr       String
+  aEn       String
+  aDe       String
+  sortOrder Int     @default(0)
+  active    Boolean @default(true)
+}
+
+model Page {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  titleAr   String
+  titleEn   String
+  titleDe   String
+  bodyAr    String
+  bodyEn    String
+  bodyDe    String
+  published Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model Inquiry {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  message   String
+  status    String   @default("new") // new | handled
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  audience  String? // "admins" when sent to all admins/staff
+  type      String // translation key, e.g. order_new
+  params    String   @default("{}")
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  financial Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Counter {
+  key   String @id
+  value Int    @default(0)
+}

@@ -1,26 +1,132 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root, [data-theme="light"] {
+  --bg: #f5f8fc;
+  --fg: #0d1b2e;
+  --card: #ffffff;
+  --muted: #5b6b80;
+  --line: #dbe3ee;
+  --soft: #eaf3fc;
+  --primary: #0b2d5b;
+  --primary-fg: #ffffff;
+  --accent: #1f8fe0;
+  --gold: #f5b800;
+  --gold-fg: #1a1300;
+  --danger: #d4343a;
+  --ok: #14895a;
+  --hero: linear-gradient(135deg, #0b2d5b 0%, #134a8e 55%, #1f8fe0 100%);
+}
+[data-theme="dark"] {
+  --bg: #0a1220;
+  --fg: #e6edf7;
+  --card: #121d30;
+  --muted: #93a3ba;
+  --line: #22324b;
+  --soft: #16253d;
+  --primary: #3d8fe0;
+  --primary-fg: #ffffff;
+  --accent: #5cb6ff;
+  --gold: #ffc629;
+  --gold-fg: #1a1300;
+  --danger: #ff6b6f;
+  --ok: #3ccf8e;
+  --hero: linear-gradient(135deg, #071426 0%, #0b2d5b 60%, #134a8e 100%);
+}
+[data-theme="solar"] {
+  --bg: #fff8e6;
+  --fg: #0b2d5b;
+  --card: #ffffff;
+  --muted: #6a5a2a;
+  --line: #f1dfa8;
+  --soft: #fff0c2;
+  --primary: #0b2d5b;
+  --primary-fg: #ffffff;
+  --accent: #1f8fe0;
+  --gold: #f5b800;
+  --gold-fg: #1a1300;
+  --danger: #c62828;
+  --ok: #1b7f4b;
+  --hero: linear-gradient(135deg, #0b2d5b 0%, #1f6fbf 50%, #f5b800 130%);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-gold: var(--gold);
+  --color-gold-fg: var(--gold-fg);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --font-sans: var(--font-tajawal), system-ui, "Segoe UI", Arial, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html { -webkit-tap-highlight-color: transparent; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer;
+}
+@utility btn-primary {
+  @apply btn bg-primary text-primary-fg hover:opacity-90;
+}
+@utility btn-gold {
+  @apply btn bg-gold text-gold-fg hover:brightness-105;
+}
+@utility btn-ghost {
+  @apply btn border border-line bg-card text-fg hover:bg-soft;
+}
+@utility btn-danger {
+  @apply btn bg-danger text-white hover:opacity-90;
+}
+@utility btn-wa {
+  @apply btn bg-[#25d366] text-white hover:brightness-95;
+}
+@utility btn-sm {
+  @apply px-3 py-1.5 text-xs rounded-lg;
+}
+@utility card {
+  @apply rounded-2xl border border-line bg-card;
+}
+@utility input {
+  @apply w-full rounded-xl border border-line bg-card px-3 py-2.5 text-sm text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/20;
+}
+@utility label {
+  @apply mb-1 block text-sm font-semibold;
+}
+@utility badge {
+  @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold;
+}
+@utility table {
+  @apply w-full text-sm;
+  & th { @apply border-b border-line px-3 py-2 text-start font-bold text-muted whitespace-nowrap; }
+  & td { @apply border-b border-line px-3 py-2 align-top; }
+}
+@utility container-x {
+  @apply mx-auto w-full max-w-7xl px-3 sm:px-5;
+}
+@utility h-title {
+  @apply text-xl font-extrabold sm:text-2xl;
+}
+@utility prose-c {
+  @apply leading-8 whitespace-pre-line;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
 }
