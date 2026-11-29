@@ -25,8 +25,8 @@ export default async function Payments() {
             <p className="text-xs">{r.account?.holderName} · {r.account?.accountNumber} · {r.transferNumber ? `#${r.transferNumber}` : "—"} · {fmtDate(r.createdAt, locale)}</p>
             <div className="flex flex-wrap gap-2">
               <ActionButton action={reviewReceipt.bind(null, r.id, "approve")} label={`✓ ${t("a.approve")}`} className="btn-primary" confirm={t("a.approve") + "?"} />
-              <ActionButton action={(n) => reviewReceipt(r.id, "reject", n)} label={t("a.reject")} className="btn-ghost text-danger" prompt={t("a.reviewNote")} />
-              <ActionButton action={(n) => reviewReceipt(r.id, "reupload", n)} label={t("a.requestReupload")} prompt={t("a.reviewNote")} />
+              <ActionButton action={reviewReceipt.bind(null, r.id, "reject")} label={t("a.reject")} className="btn-ghost text-danger" prompt={t("a.reviewNote")} />
+              <ActionButton action={reviewReceipt.bind(null, r.id, "reupload")} label={t("a.requestReupload")} prompt={t("a.reviewNote")} />
             </div>
           </div>
         ))}

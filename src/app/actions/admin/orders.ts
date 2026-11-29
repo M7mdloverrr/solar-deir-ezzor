@@ -51,10 +51,10 @@ export async function assignRep(orderId: string, repId: string | null) {
   });
 }
 
-export async function addOrderNote(orderId: string, note: string) {
+export async function addOrderNote(orderId: string, note?: string) {
   return guard(async (): Promise<ActionResult> => {
     const u = await assertStaff("orders");
-    if (!note.trim()) return { ok: false, error: "c.required" };
+    if (!note?.trim()) return { ok: false, error: "c.required" };
     await db.orderEvent.create({ data: { orderId, type: "note", note: note.trim().slice(0, 1000), userId: u.id } });
     revalidatePath(`/admin/orders/${orderId}`);
     return { ok: true };

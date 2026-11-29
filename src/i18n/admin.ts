@@ -197,4 +197,7 @@ export const adminDict = {
   "r.navigate": ["فتح الخريطة", "Open map", "Karte öffnen"],
   "r.done": ["منتهية", "Completed", "Erledigt"],
   "r.active": ["الحالية", "Active", "Aktiv"],
+  "a.skuTaken": ["رمز المنتج SKU مستخدم مسبقاً", "SKU already in use", "SKU bereits vergeben"],
+  "a.uploadError": ["فشل رفع الملف (الحجم أو النوع غير مدعوم)", "Upload failed (size or type not supported)", "Upload fehlgeschlagen (Größe oder Typ)"],
+  "a.makeMain": ["صورة رئيسية", "Make main", "Als Hauptbild"],
 } as const satisfies Record<string, readonly [string, string, string]>;

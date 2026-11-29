@@ -78,8 +78,8 @@ export default async function OrderDetail(props: PageProps<"/admin/orders/[id]">
                 {canReview && r.status === "pending" && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     <ActionButton action={reviewReceipt.bind(null, r.id, "approve")} label={`✓ ${t("a.approve")}`} className="btn-primary" confirm={`${t("a.approve")} ${m(o.total)}?`} />
-                    <ActionButton action={(n) => reviewReceipt(r.id, "reject", n)} label={t("a.reject")} className="btn-ghost text-danger" prompt={t("a.reviewNote")} />
-                    <ActionButton action={(n) => reviewReceipt(r.id, "reupload", n)} label={t("a.requestReupload")} prompt={t("a.reviewNote")} />
+                    <ActionButton action={reviewReceipt.bind(null, r.id, "reject")} label={t("a.reject")} className="btn-ghost text-danger" prompt={t("a.reviewNote")} />
+                    <ActionButton action={reviewReceipt.bind(null, r.id, "reupload")} label={t("a.requestReupload")} prompt={t("a.reviewNote")} />
                   </div>
                 )}
               </div>
@@ -94,7 +94,7 @@ export default async function OrderDetail(props: PageProps<"/admin/orders/[id]">
         </section>
       )}
       <section className="card p-4">
-        <div className="mb-2 flex items-center justify-between"><h2 className="font-black">{t("o.history")}</h2><ActionButton action={(n) => addOrderNote(o.id, n ?? "")} label={`+ ${t("a.addNote")}`} prompt={t("a.addNote")} /></div>
+        <div className="mb-2 flex items-center justify-between"><h2 className="font-black">{t("o.history")}</h2><ActionButton action={addOrderNote.bind(null, o.id)} label={`+ ${t("a.addNote")}`} prompt={t("a.addNote")} /></div>
         <ol className="space-y-1 border-s-2 border-line ps-4 text-sm">{o.events.map((e) => <li key={e.id}><b>{t(`ev.${e.type}`)}</b>{e.toStatus ? ` → ${t(`st.${e.toStatus}`)}` : ""} {e.note && <span>· {e.note}</span>} <span className="text-xs text-muted">{e.user?.name ?? ""} {fmtDate(e.createdAt, locale)}</span></li>)}</ol>
       </section>
     </div>
