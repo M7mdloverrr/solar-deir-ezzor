@@ -211,4 +211,6 @@ export const adminDict = {
   "a.f.key": ["المعرّف", "Key", "Schlüssel"],
   "a.f.duplicate": ["القيمة مستخدمة مسبقاً", "Value already in use", "Wert bereits vergeben"],
   "c.description": ["الوصف", "Description", "Beschreibung"],
+  "a.disable": ["تعطيل الحساب", "Disable account", "Konto deaktivieren"],
+  "a.enable": ["تفعيل الحساب", "Enable account", "Konto aktivieren"],
 } as const satisfies Record<string, readonly [string, string, string]>;
