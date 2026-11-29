@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { LOCALES, RTL, translate, dict, type Locale } from "./dict";
 import { adminDict } from "./admin";
+import { getSettings } from "@/lib/settings";
 
 export type Theme = "light" | "dark" | "solar";
 export const THEMES: Theme[] = ["light", "dark", "solar"];
@@ -12,7 +13,8 @@ export const getPrefs = cache(async () => {
   const l = jar.get("lang")?.value as Locale | undefined;
   const th = jar.get("theme")?.value as Theme | undefined;
   const cur = jar.get("cur")?.value === "SYP" ? "SYP" : "USD";
-  const locale: Locale = l && LOCALES.includes(l) ? l : "ar";
+  const def = (await getSettings()).defaultLocale as Locale;
+  const locale: Locale = l && LOCALES.includes(l) ? l : LOCALES.includes(def) ? def : "ar";
   return { locale, theme: th && THEMES.includes(th) ? th : null, currency: cur as "USD" | "SYP", dir: (RTL[locale] ? "rtl" : "ltr") as "rtl" | "ltr" };
 });
 

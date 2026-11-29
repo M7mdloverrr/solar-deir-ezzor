@@ -56,6 +56,8 @@ export async function placeOrder(input: CheckoutInput, opts: { userCustomerId?: 
   if (input.paymentMethod === "sham_cash" && s.shamCashEnabled !== "true") throw new CheckoutError("bad_request");
   if (!["sham_cash", "cod"].includes(input.paymentMethod)) throw new CheckoutError("bad_request");
   if (!["home_delivery", "pickup", "shipping"].includes(input.deliveryMethod)) throw new CheckoutError("bad_request");
+  const enabled = { home_delivery: s.homeDeliveryEnabled, pickup: s.pickupEnabled, shipping: s.shippingEnabled }[input.deliveryMethod];
+  if (enabled !== "true") throw new CheckoutError("bad_request");
 
   let shippingFee = 0;
   let governorate = input.governorate?.trim();
@@ -113,7 +115,7 @@ export async function placeOrder(input: CheckoutInput, opts: { userCustomerId?: 
     });
     await notify({ audience: "admins", type: "order_new", params: { number: order.number }, link: `/admin/orders/${order.id}` });
     const low = await db.product.findMany({ where: { id: { in: lines.map((l) => l.id) }, availability: "in_stock" }, select: { nameAr: true, stock: true, lowStockThreshold: true } });
-    for (const p of low) if (p.stock <= p.lowStockThreshold) await notify({ audience: "admins", type: "low_stock", params: { name: p.nameAr, stock: p.stock }, link: "/admin/products?low=1" });
+    if (s.lowStockAlerts === "true") for (const p of low) if (p.stock <= p.lowStockThreshold) await notify({ audience: "admins", type: "low_stock", params: { name: p.nameAr, stock: p.stock }, link: "/admin/products?low=1" });
     return { number: order.number, accessToken: order.accessToken };
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
