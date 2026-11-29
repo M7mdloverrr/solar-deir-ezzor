@@ -35,7 +35,7 @@ export async function repSetStatus(orderId: string, to: string, _: FormResult, f
     if (r.count !== 1) return { error: "c.error" };
     await db.orderEvent.create({ data: { orderId: o.id, type: "status", fromStatus: o.status, toStatus: to, note, userId: u.id } });
     await audit(u.id, "rep_status", "order", o.id, { from: o.status, to });
-    await notify({ audience: "admins", type: "order_status", params: { number: o.number, status: to }, link: `/admin/orders/${o.id}` });
+    await notify({ audience: "admins", type: "status", params: { number: o.number, status: to }, link: `/admin/orders/${o.id}` });
     revalidatePath(`/rep/orders/${o.id}`);
     return { ok: true };
   });
