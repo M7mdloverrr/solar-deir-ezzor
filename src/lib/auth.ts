@@ -74,6 +74,12 @@ export async function requireRole(roles: string[], next = "/") {
   return u;
 }
 
+export async function requireRepPage() {
+  const u = await requireRole(["rep"], "/rep");
+  if (u.mustChangePassword) redirect("/account/password?must=1");
+  return u;
+}
+
 export async function requireStaffPage(perm?: Permission) {
   const u = await requireRole(["admin", "staff"], "/admin");
   if (u.mustChangePassword) redirect("/account/password?must=1");

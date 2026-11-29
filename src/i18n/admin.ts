@@ -213,4 +213,13 @@ export const adminDict = {
   "c.description": ["الوصف", "Description", "Beschreibung"],
   "a.disable": ["تعطيل الحساب", "Disable account", "Konto deaktivieren"],
   "a.enable": ["تفعيل الحساب", "Enable account", "Konto aktivieren"],
+  "r.collectFirst": ["سجّل المبلغ المحصّل قبل تأكيد التسليم", "Record the collected cash before confirming delivery", "Erst den kassierten Betrag erfassen, dann Zustellung bestätigen"],
+  "r.recordCash": ["تسجيل مبلغ محصّل", "Record collected cash", "Kassierten Betrag erfassen"],
+  "r.uploadProof": ["رفع إثبات التسليم", "Upload delivery proof", "Zustellnachweis hochladen"],
+  "r.notAssigned": ["هذا الطلب غير مسند إليك", "This order is not assigned to you", "Dieser Auftrag ist Ihnen nicht zugewiesen"],
+  "r.cashHint": ["المبلغ المطلوب تحصيله", "Amount to collect", "Zu kassierender Betrag"],
+  "r.history": ["سجل التحصيل والتسليم", "Collections & handovers", "Inkasso & Übergaben"],
+  "a.custodyPerRep": ["عهدة كل مندوب", "Custody per rep", "Bestand je Fahrer"],
+  "a.amount": ["المبلغ", "Amount", "Betrag"],
+  "a.badAmount": ["المبلغ غير صحيح أو يتجاوز المطلوب", "Invalid amount or exceeds the amount due", "Ungültiger oder zu hoher Betrag"],
 } as const satisfies Record<string, readonly [string, string, string]>;
