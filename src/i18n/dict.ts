@@ -401,6 +401,20 @@ export const dict = {
   "ev.note": ["ملاحظة", "Note", "Notiz"],
   "ev.cash": ["تحصيل نقدي", "Cash collected", "Bargeld kassiert"],
   "ev.proof": ["إثبات تسليم", "Delivery proof", "Liefernachweis"],
+  "pdf.invoice": ["فاتورة مبيعات", "Sales invoice", "Rechnung"],
+  "pdf.quote": ["عرض سعر", "Quotation", "Angebot"],
+  "pdf.number": ["الرقم", "Number", "Nummer"],
+  "pdf.date": ["التاريخ", "Date", "Datum"],
+  "pdf.validUntil": ["صالح حتى", "Valid until", "Gültig bis"],
+  "pdf.billTo": ["فاتورة إلى", "Bill to", "Rechnung an"],
+  "pdf.item": ["الصنف", "Item", "Artikel"],
+  "pdf.qty": ["الكمية", "Qty", "Menge"],
+  "pdf.unit": ["سعر الوحدة", "Unit price", "Einzelpreis"],
+  "pdf.discount": ["خصم", "Discount", "Rabatt"],
+  "pdf.paidVia": ["طريقة الدفع", "Payment", "Zahlung"],
+  "off.title": ["أنت غير متصل بالإنترنت", "You are offline", "Sie sind offline"],
+  "off.body": ["تحقق من الاتصال ثم أعد المحاولة. يمكنك تصفح الصفحات التي فتحتها سابقاً.", "Check your connection and try again. Pages you opened before are still available.", "Prüfen Sie Ihre Verbindung. Zuvor geöffnete Seiten sind weiterhin verfügbar."],
+  "off.retry": ["إعادة المحاولة", "Retry", "Erneut versuchen"],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export type TKey = keyof typeof dict;
