@@ -274,4 +274,7 @@ export const adminDict = {
   "a.return.markRefunded": ["تم رد المبلغ", "Mark refunded", "Als erstattet markieren"],
   "a.return.noOrder": ["رقم الطلب غير موجود", "Order not found", "Bestellung nicht gefunden"],
   "a.return.notDelivered": ["يمكن الإرجاع فقط لطلب تم تسليمه أو فشل توصيله", "Only delivered or failed-delivery orders can be returned", "Nur zugestellte oder fehlgeschlagene Bestellungen"],
+  "a.restoreStaged": ["تم استرجاع الملفات وتجهيز قاعدة البيانات. أعد تشغيل الخادم لإكمال الاستعادة (تم حفظ نسخة من الوضع السابق).", "Files restored and database staged. Restart the server to finish the restore (a safety backup was saved).", "Dateien wiederhergestellt, Datenbank vorgemerkt. Server neu starten, um abzuschließen (Sicherung des alten Stands gespeichert)."],
+  "a.restoreInvalid": ["ملف النسخة الاحتياطية غير صالح", "Invalid backup file", "Ungültige Sicherungsdatei"],
+  "a.backupHint": ["تُحفظ النسخ أيضاً على الخادم في مجلد backups. احفظ نسخة خارج الخادم بانتظام.", "Backups are also kept on the server in the backups folder. Keep a copy off the server regularly.", "Sicherungen liegen auch im Ordner backups auf dem Server. Regelmäßig extern kopieren."],
 } as const satisfies Record<string, readonly [string, string, string]>;
