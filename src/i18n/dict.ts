@@ -415,6 +415,11 @@ export const dict = {
   "off.title": ["أنت غير متصل بالإنترنت", "You are offline", "Sie sind offline"],
   "off.body": ["تحقق من الاتصال ثم أعد المحاولة. يمكنك تصفح الصفحات التي فتحتها سابقاً.", "Check your connection and try again. Pages you opened before are still available.", "Prüfen Sie Ihre Verbindung. Zuvor geöffnete Seiten sind weiterhin verfügbar."],
   "off.retry": ["إعادة المحاولة", "Retry", "Erneut versuchen"],
+  "inq.title": ["أرسل استفساراً", "Send an inquiry", "Anfrage senden"],
+  "inq.message": ["رسالتك", "Your message", "Ihre Nachricht"],
+  "inq.sent": ["تم إرسال استفسارك، سنتواصل معك قريباً", "Your inquiry was sent. We will contact you soon.", "Ihre Anfrage wurde gesendet. Wir melden uns bald."],
+  "calc.remove": ["حذف", "Remove", "Entfernen"],
+  "calc.presets": ["أجهزة شائعة", "Common appliances", "Häufige Geräte"],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export type TKey = keyof typeof dict;
