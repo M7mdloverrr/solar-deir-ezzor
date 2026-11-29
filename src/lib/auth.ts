@@ -76,6 +76,7 @@ export async function requireRole(roles: string[], next = "/") {
 
 export async function requireStaffPage(perm?: Permission) {
   const u = await requireRole(["admin", "staff"], "/admin");
+  if (u.mustChangePassword) redirect("/account/password?must=1");
   if (perm && !hasPerm(u, perm)) redirect("/admin?denied=1");
   return u;
 }
