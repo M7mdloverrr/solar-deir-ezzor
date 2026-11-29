@@ -197,3 +197,47 @@ test("service request: customer submits, admin assigns technician, technician st
   await card.getByRole("button", { name: "→ In progress" }).click();
   await expect.poll(async () => (await db.serviceRequest.findUnique({ where: { number } }))?.status).toBe("in_progress");
 });
+
+test("quotation: create, PDF, convert to order with frozen quoted prices", async ({ browser }) => {
+  const a = await ctx(browser);
+  await login(a, ADMIN, "/admin");
+  await a.goto("/admin/quotes/new");
+  await a.fill("input[name=name]", "E2E Quote");
+  await a.fill("input[name=phone]", "0966" + String(Date.now()).slice(-6));
+  const prod = await db.product.findFirstOrThrow({ where: { active: true, availability: "in_stock", stock: { gte: 5 } } });
+  await a.selectOption("select[aria-label=product]", prod.id);
+  await a.fill("input[aria-label=qty]", "2");
+  await a.fill("input[aria-label=price]", "77.5");
+  await a.getByRole("button", { name: "Save" }).click();
+  await a.waitForURL(/\/admin\/quotes\/(?!new)/);
+  const q = await db.quote.findFirstOrThrow({ where: { name: "E2E Quote" }, orderBy: { createdAt: "desc" } });
+  expect(q.total).toBe(155);
+  const pdf = await a.request.get(`/api/quote/${q.number}?lang=ar`);
+  expect(pdf.status()).toBe(200);
+  expect((await pdf.body()).subarray(0, 4).toString()).toBe("%PDF");
+  await a.getByRole("button", { name: "Convert to order" }).click();
+  await a.waitForURL(/\/admin\/orders\//);
+  const conv = await db.quote.findUniqueOrThrow({ where: { id: q.id }, include: { convertedOrder: { include: { items: true } } } });
+  expect(conv.status).toBe("converted");
+  expect(conv.convertedOrder?.items[0].unitPrice).toBe(77.5);
+  expect(conv.convertedOrder?.total).toBe(155);
+});
+
+test("return: record, approve with restock, mark refunded", async ({ browser }) => {
+  const o = await db.order.findFirstOrThrow({ where: { status: "delivered", returns: { none: {} } }, include: { items: true }, orderBy: { createdAt: "desc" } });
+  const pid = o.items[0].productId!;
+  const before = (await db.product.findUniqueOrThrow({ where: { id: pid } })).stock;
+  const a = await ctx(browser);
+  await login(a, ADMIN, "/admin");
+  await a.goto("/admin/returns");
+  await a.fill("input[name=orderNumber]", o.number);
+  await a.fill("input[name=refundAmount]", "10");
+  await a.fill("textarea[name=reason]", "Damaged on arrival");
+  await a.getByRole("button", { name: "Save" }).click();
+  const row = a.locator("tr", { hasText: o.number });
+  await row.getByRole("button", { name: "Approve return" }).click();
+  await expect.poll(async () => (await db.order.findUnique({ where: { id: o.id } }))?.status).toBe("returned");
+  expect((await db.product.findUniqueOrThrow({ where: { id: pid } })).stock).toBe(before + o.items[0].quantity);
+  await row.getByRole("button", { name: "Mark refunded" }).click();
+  await expect.poll(async () => (await db.order.findUnique({ where: { id: o.id } }))?.paymentStatus).toBe("refunded");
+});

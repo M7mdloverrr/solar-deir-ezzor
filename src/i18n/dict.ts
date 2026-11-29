@@ -420,6 +420,8 @@ export const dict = {
   "inq.sent": ["تم إرسال استفسارك، سنتواصل معك قريباً", "Your inquiry was sent. We will contact you soon.", "Ihre Anfrage wurde gesendet. Wir melden uns bald."],
   "calc.remove": ["حذف", "Remove", "Entfernen"],
   "calc.presets": ["أجهزة شائعة", "Common appliances", "Häufige Geräte"],
+  "pdf.quoteNote": ["عرض السعر صالح حتى التاريخ المذكور، والأسعار قابلة للتغيير بعد ذلك.", "This quotation is valid until the stated date; prices may change afterwards.", "Dieses Angebot gilt bis zum angegebenen Datum; danach können sich Preise ändern."],
+  "c.confirm": ["هل أنت متأكد؟", "Are you sure?", "Sind Sie sicher?"],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export type TKey = keyof typeof dict;

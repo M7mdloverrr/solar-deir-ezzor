@@ -38,7 +38,7 @@ async function upsertCustomer(tx: Prisma.TransactionClient, phone: string, data:
   return tx.customer.create({ data: { phone, ...data } });
 }
 
-export async function placeOrder(input: CheckoutInput, opts: { userCustomerId?: string | null; source?: string; createdById?: string } = {}) {
+export async function placeOrder(input: CheckoutInput, opts: { userCustomerId?: string | null; source?: string; createdById?: string; quote?: { id: string; prices: Record<string, number>; shippingFee: number; discount: number } } = {}) {
   const key = String(input.idempotencyKey || "").slice(0, 100);
   if (key.length < 8) throw new CheckoutError("bad_request");
   const prior = await db.order.findUnique({ where: { idempotencyKey: key }, select: { number: true, accessToken: true } });
@@ -66,7 +66,7 @@ export async function placeOrder(input: CheckoutInput, opts: { userCustomerId?: 
     const price = zone ? (input.deliveryMethod === "home_delivery" ? zone.homeDeliveryPrice : zone.shippingPrice) : null;
     if (!zone || price == null) throw new CheckoutError("co.noZone");
     if (!input.address?.trim()) throw new CheckoutError("c.required");
-    shippingFee = price;
+    shippingFee = opts.quote ? opts.quote.shippingFee : price;
     governorate = zone.governorateAr;
   }
   const account = input.paymentMethod === "sham_cash" ? await db.paymentAccount.findFirst({ where: { active: true }, orderBy: { sortOrder: "asc" } }) : null;
@@ -91,11 +91,12 @@ export async function placeOrder(input: CheckoutInput, opts: { userCustomerId?: 
           await tx.product.update({ where: { id: p.id }, data: { soldCount: { increment: l.qty } } });
         }
         hasPreorder ||= pre;
-        const unit = effectivePrice(p);
+        const unit = opts.quote?.prices[p.id] ?? effectivePrice(p);
         items.push({ product: { connect: { id: p.id } }, sku: p.sku, nameAr: p.nameAr, nameEn: p.nameEn, nameDe: p.nameDe, unitPrice: unit, purchasePrice: p.purchasePrice, quantity: l.qty, lineTotal: round2(unit * l.qty), preorder: pre });
       }
       const subtotal = round2(items.reduce((a, i) => a + (i.lineTotal as number), 0));
-      const total = round2(subtotal + shippingFee);
+      const discount = round2(Math.min(opts.quote?.discount ?? 0, subtotal));
+      const total = round2(subtotal + shippingFee - discount);
       const customer = await upsertCustomer(tx, phone, { name, governorate, city: input.city?.trim(), district: input.district?.trim(), address: input.address?.trim() }, opts.userCustomerId);
       const number = await nextNumber(tx, "order", "SDZ");
       const cod = input.paymentMethod === "cod";
@@ -106,11 +107,17 @@ export async function placeOrder(input: CheckoutInput, opts: { userCustomerId?: 
           name, phone, governorate, city: input.city?.trim(), district: input.district?.trim(), address: input.address?.trim(), deliveryNotes: input.notes?.trim().slice(0, 1000),
           deliveryMethod: input.deliveryMethod, shippingZoneId: input.deliveryMethod === "pickup" ? null : input.zoneId,
           paymentMethod: input.paymentMethod, paymentAccountId: account?.id, status, paymentStatus: cod ? "cod_pending" : "awaiting_payment",
-          subtotal, shippingFee, total, exchangeRate: rate, totalSyp: Math.round(total * rate), locale: input.locale || "ar",
+          subtotal, shippingFee, discount, total, exchangeRate: rate, totalSyp: Math.round(total * rate), locale: input.locale || "ar",
           items: { create: items },
           events: { create: [{ type: "created", toStatus: status, userId: opts.createdById ?? null }] },
         },
         select: { id: true, number: true, accessToken: true },
+      }).then(async (o) => {
+        if (opts.quote) {
+          const q = await tx.quote.updateMany({ where: { id: opts.quote.id, convertedOrderId: null }, data: { status: "converted", convertedOrderId: o.id } });
+          if (q.count !== 1) throw new CheckoutError("a.quote.already");
+        }
+        return o;
       });
     });
     await notify({ audience: "admins", type: "order_new", params: { number: order.number }, link: `/admin/orders/${order.id}` });
